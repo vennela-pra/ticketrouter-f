@@ -1,17 +1,17 @@
 
 import re
+import yaml
 import pandas as pd
 from pathlib import Path
 from sklearn.model_selection import train_test_split
 
 ROOT = Path(__file__).resolve().parents[1]
 
+with open(ROOT / "params.yaml") as f:
+    params = yaml.safe_load(f)
+
 INPUT_FILE = ROOT / "data/raw/tickets.csv"
 OUTPUT_DIR = ROOT / "data/processed"
-
-RANDOM_STATE = 42
-TEST_SIZE = 0.2
-
 
 def clean_text(text):
     text = str(text).lower()
@@ -19,7 +19,6 @@ def clean_text(text):
     text = re.sub(r"[^a-z0-9\s]", " ", text)
     text = re.sub(r"\s+", " ", text).strip()
     return text
-
 
 def main():
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -35,10 +34,12 @@ def main():
     df = df.dropna()
     df = df.drop_duplicates(subset=["ticket_id"])
 
+    config = params["preprocess"]
+
     train_df, test_df = train_test_split(
         df,
-        test_size=TEST_SIZE,
-        random_state=RANDOM_STATE,
+        test_size=config["test_size"],
+        random_state=config["random_state"],
         stratify=df["queue"]
     )
 
@@ -49,9 +50,6 @@ def main():
     print("Total records:", len(df))
     print("Training records:", len(train_df))
     print("Testing records:", len(test_df))
-    print("\nTraining distribution:")
-    print(train_df["queue"].value_counts())
-
 
 if __name__ == "__main__":
     main()
